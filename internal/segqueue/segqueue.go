@@ -10,8 +10,9 @@ func OpenAck(dir string) (*AckFile, error) {
 func (a *AckFile) Ack(seq uint64) error {
 	if err := a.f.Truncate(0); err != nil { return err }
 	if _, err := a.f.Seek(0, 0); err != nil { return err }
-	_, err := a.f.WriteString(strconv.FormatUint(seq, 10))
-	return err
+	if _, err := a.f.WriteString(strconv.FormatUint(seq, 10)); err != nil { return err }
+	if err := a.f.Sync(); err != nil { return err }
+	return os.WriteFile(a.path+".durable", []byte("1"), 0644)
 }
 func (a *AckFile) Read() (uint64, error) {
 	b, err := os.ReadFile(a.path)
